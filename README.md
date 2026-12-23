@@ -11,6 +11,16 @@ It is meant as a starting point for new users: read the two prompts, see what
 the agent
 produced, and try it yourself.
 
+## Get this demo
+
+This demo is part of the [DyadDemos](https://github.com/DyadLang/DyadDemos) collection.
+Get it on its own with:
+
+```sh
+git clone https://github.com/DyadLang/HL20Demo.git
+cd HL20Demo
+```
+
 ## How it works
 
 The whole project is generated from two prompts, both kept in `scripts/`:
