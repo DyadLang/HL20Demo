@@ -70,7 +70,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # on; every entry must be justified in review. An empty table means no
 # rename is accepted anywhere.
 #
-# Audited for the DCMMatVec / QuatToDCM extraction (PR #51): the nine
+# Audited for the DCMMatVec / QuatToDCM extraction (DyadDemos PR #51): the nine
 # Product + three Add3 blocks that built R*v / R^T*b inline moved into
 # shared sub-components. In the flattened graph of a parent the new
 # instance path is transparent, so a ref endpoint `X.m12.u1` compares
