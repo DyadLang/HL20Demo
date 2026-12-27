@@ -14,7 +14,7 @@ __dyad_run_test_case!(
   stop=1e+1,
   abstol=1e-6,
   reltol=1e-6,
-  solver=ODEAlg.Auto(),
+  solver=ODEAlg.Rodas5P(),
   params=Dict{String, Any}(),
   initial_conditions=Tuple[],
   expected_initial=Tuple[],
