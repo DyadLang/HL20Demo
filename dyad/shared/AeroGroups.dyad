@@ -1,0 +1,633 @@
+# HL-20 aero sub-assemblies. Groupings of the coefficient buildup blocks used
+# inside `HL20Aero` so the top-level diagram stays readable: `AeroAirData`
+# conditions the shared air-data/damping inputs, `AeroLongitudinal` builds the
+# longitudinal coefficients (CL, CD, Cm and the stability-to-body axis rotation
+# into CX, CZ), and `AeroLateralCoeffs` builds the lateral-directional
+# coefficients (CY, Cl, Cn).
+"""
+Shared air-data conditioning: |DRUD| and the damping factors b/(2V), c/(2V)
+with division safety (V + 0.1 floor).
+"""
+component AeroAirData
+  "Wind-relative velocity (fps)"
+  vrw_fps = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 220, "x2": 280, "y1": 970, "y2": 1030}, "diagram": {"x1": -30, "x2": 30, "y1": 170, "y2": 230}}
+    }
+  }
+  "Rudder deflection (deg)"
+  DRUD = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 720, "x2": 780, "y1": 970, "y2": 1030}, "diagram": {"x1": -30, "x2": 30, "y1": 20, "y2": 80}}
+    }
+  }
+  "Rudder deflection magnitude (deg)"
+  abs_drud = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 170, "y2": 230}, "diagram": {"x1": 1120, "x2": 1180, "y1": 20, "y2": 80}}
+    }
+  }
+  "Span damping factor b/(2 V)"
+  damp_b2v = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 320, "y2": 380}, "diagram": {"x1": 1120, "x2": 1180, "y1": 170, "y2": 230}}
+    }
+  }
+  "Chord damping factor cbar/(2 V)"
+  damp_c2v = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 20, "y2": 80}, "diagram": {"x1": 1120, "x2": 1180, "y1": 320, "y2": 380}}
+    }
+  }
+  "Reference chord (ft)"
+  parameter CBAR_ft::Real = 28.24
+  "Reference span (ft)"
+  parameter BSPAN_ft::Real = 13.89
+  abs_d = BlockComponents.Math.Abs() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 100, "y2": 200}}}
+  }
+  v_eps = BlockComponents.Sources.Constant(k = 0.1) {
+    "Dyad": {"placement": {"diagram": {"x1": 100, "x2": 200, "y1": 400, "y2": 500}}}
+  }
+  vrw_denom = BlockComponents.Math.Add() {
+    "Dyad": {"placement": {"diagram": {"x1": 350, "x2": 450, "y1": 250, "y2": 350}}}
+  }
+  bspan_2 = BlockComponents.Sources.Constant(k = BSPAN_ft / 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 100, "y2": 200}}}
+  }
+  cbar_2 = BlockComponents.Sources.Constant(k = CBAR_ft / 2.0) {
+    "Dyad": {"placement": {"diagram": {"x1": 600, "x2": 700, "y1": 350, "y2": 450}}}
+  }
+  damp_b = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 100, "y2": 200}}}
+  }
+  damp_c = BlockComponents.Math.Division() {
+    "Dyad": {"placement": {"diagram": {"x1": 850, "x2": 950, "y1": 350, "y2": 450}}}
+  }
+relations
+  connect(DRUD, abs_d.u) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 50}, {"x": 300, "y": 150}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(vrw_fps, vrw_denom.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 200}, {"x": 300, "y": 270}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(v_eps.y, vrw_denom.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 300, "y": 450}, {"x": 300, "y": 330}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(bspan_2.y, damp_b.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 150}, {"x": 800, "y": 120}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(cbar_2.y, damp_c.u1) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 800, "y": 400}, {"x": 800, "y": 370}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(vrw_denom.y, damp_b.u2, damp_c.u2) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 1100, "y": 300}], "E": -1}, {"S": 2, "M": [{"x": 800, "y": 180}, {"x": 800, "y": 250}, {"x": 1100, "y": 250}], "E": -1}, {"S": 3, "M": [{"x": 800, "y": 430}, {"x": 800, "y": 500}, {"x": 525, "y": 500}, {"x": 525, "y": 300}], "E": -2}, {"S": -2, "M": [{"x": 1100, "y": 300}], "E": -1}],
+      "junctions": [{"x": 1100, "y": 307.1428571428571}, {"x": 525, "y": 300}],
+      "path": {}
+    }
+  }
+  connect(abs_d.y, abs_drud) {
+    "Dyad": {
+      "edges": [{"S": 1, "M": [{"x": 500, "y": 150}, {"x": 500, "y": 50}], "E": 2}],
+      "path": {}
+    }
+  }
+  connect(damp_b.y, damp_b2v) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1150, "y": 150}], "E": 2}], "path": {}}
+  }
+  connect(damp_c.y, damp_c2v) {
+    "Dyad": {"edges": [{"S": 1, "M": [{"x": 1150, "y": 400}], "E": 2}], "path": {}}
+  }
+metadata {"Dyad": {"icons": {"default": "dyad://HL20Demo/aero_air.svg"}}}
+end
+
+"""
+Lift/drag coefficient pair: the CL and CD buildup blocks behind one icon so
+the shared input fanout is only two pins deep.
+"""
+component AeroCLCD
+  "Angle of attack (deg)"
+  alpha_deg = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 20, "x2": 30, "y2": 80}, "diagram": {"x1": 220, "x2": 280, "y1": 2010, "y2": 2070}}}}
+  "Mach number"
+  mach = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 120, "x2": 30, "y2": 180}, "diagram": {"x1": 320, "x2": 380, "y1": 1970, "y2": 2030}}}}
+  "Height over body span (ground effect)"
+  hob = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 220, "x2": 30, "y2": 280}, "diagram": {"x1": 420, "x2": 480, "y1": 1930, "y2": 1990}}}}
+  "Left body flap deflection (deg)"
+  DBFLL = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 320, "x2": 30, "y2": 380}, "diagram": {"x1": 520, "x2": 580, "y1": 1890, "y2": 1950}}}}
+  "Right body flap deflection (deg)"
+  DBFLR = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 420, "x2": 30, "y2": 480}, "diagram": {"x1": 620, "x2": 680, "y1": 1850, "y2": 1910}}}}
+  "Upper left body flap deflection (deg)"
+  DBFUL = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 520, "x2": 30, "y2": 580}, "diagram": {"x1": 720, "x2": 780, "y1": 1810, "y2": 1870}}}}
+  "Upper right body flap deflection (deg)"
+  DBFUR = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 620, "x2": 30, "y2": 680}, "diagram": {"x1": 820, "x2": 880, "y1": 1770, "y2": 1830}}}}
+  "Left wing flap deflection (deg)"
+  DWFL = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 720, "x2": 30, "y2": 780}, "diagram": {"x1": 920, "x2": 980, "y1": 1730, "y2": 1790}}}}
+  "Right wing flap deflection (deg)"
+  DWFR = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 820, "x2": 30, "y2": 880}, "diagram": {"x1": 1020, "x2": 1080, "y1": 1690, "y2": 1750}}}}
+  "Rudder deflection magnitude (deg)"
+  abs_drud = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "y1": 920, "x2": 30, "y2": 980}, "diagram": {"x1": 1120, "x2": 1180, "y1": 1650, "y2": 1710}}}}
+  "Total lift coefficient"
+  cl_y = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 420, "x2": 1030, "y2": 480}, "diagram": {"x1": 2900, "x2": 2960, "y1": 845.0, "y2": 905.0}}}}
+  "Total drag coefficient"
+  cd_y = RealOutput() {"Dyad": {"placement": {"icon": {"x1": 970, "y1": 620, "x2": 1030, "y2": 680}, "diagram": {"x1": 2900, "x2": 2960, "y1": 2870.0, "y2": 2930.0}}}}
+  "Landing gear deflection (deg)"
+  parameter DLG::Real = 0.0
+  cl = HL20CL(DLG = DLG) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 2400, "y1": 125, "y2": 1625}}}}
+  cd = HL20CD(DLG = DLG) {"Dyad": {"placement": {"diagram": {"x1": 1400, "x2": 2400, "y1": 2150, "y2": 3650}}}}
+relations
+  connect(alpha_deg, cl.alpha_deg, cd.alpha_deg) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 200, "y": 200}], "E": 2}, {"S": -1, "M": [{"x": 1500, "y": 2040}], "E": 3}], "path": {}, "junctions": [{"x": 200, "y": 2040}]} }
+  connect(mach, cl.mach, cd.mach) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 300, "y": 350}], "E": 2}, {"S": -1, "M": [{"x": 1585, "y": 2000}], "E": 3}], "path": {}, "junctions": [{"x": 300, "y": 2000}]} }
+  connect(hob, cl.hob, cd.hob) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 400, "y": 500}], "E": 2}, {"S": -1, "M": [{"x": 1670, "y": 1960}], "E": 3}], "path": {}, "junctions": [{"x": 400, "y": 1960}]} }
+  connect(DBFLL, cl.DBFLL, cd.DBFLL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 500, "y": 650}], "E": 2}, {"S": -1, "M": [{"x": 1755, "y": 1920}], "E": 3}], "path": {}, "junctions": [{"x": 500, "y": 1920}]} }
+  connect(DBFLR, cl.DBFLR, cd.DBFLR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 600, "y": 800}], "E": 2}, {"S": -1, "M": [{"x": 1840, "y": 1880}], "E": 3}], "path": {}, "junctions": [{"x": 600, "y": 1880}]} }
+  connect(DBFUL, cl.DBFUL, cd.DBFUL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 700, "y": 950}], "E": 2}, {"S": -1, "M": [{"x": 1925, "y": 1840}], "E": 3}], "path": {}, "junctions": [{"x": 700, "y": 1840}]} }
+  connect(DBFUR, cl.DBFUR, cd.DBFUR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 800, "y": 1100}], "E": 2}, {"S": -1, "M": [{"x": 2010, "y": 1800}], "E": 3}], "path": {}, "junctions": [{"x": 800, "y": 1800}]} }
+  connect(DWFL, cl.DWFL, cd.DWFL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 900, "y": 1250}], "E": 2}, {"S": -1, "M": [{"x": 2095, "y": 1760}], "E": 3}], "path": {}, "junctions": [{"x": 900, "y": 1760}]} }
+  connect(DWFR, cl.DWFR, cd.DWFR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1000, "y": 1400}], "E": 2}, {"S": -1, "M": [{"x": 2180, "y": 1720}], "E": 3}], "path": {}, "junctions": [{"x": 1000, "y": 1720}]} }
+  connect(abs_drud, cl.abs_drud, cd.abs_drud) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1100, "y": 1550}], "E": 2}, {"S": -1, "M": [{"x": 2265, "y": 1680}], "E": 3}], "path": {}, "junctions": [{"x": 1100, "y": 1680}]} }
+  connect(cl.y, cl_y) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(cd.y, cd_y) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+metadata {"Dyad": {"icons": {"default": "dyad://HL20Demo/aero_clcd.svg"}}}
+end
+
+"""
+Side-force/yaw coefficient pair: the CY and Cn buildup blocks behind one icon
+so the shared input fanout is only two pins deep.
+"""
+component AeroCYCN
+  "Angle of attack (deg)"
+  alpha_deg = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 36.66666666666667, "y2": 96.66666666666667}, "diagram": {"x1": 220, "x2": 280, "y1": 2010, "y2": 2070}}
+    }
+  }
+  "Sideslip angle (deg)"
+  beta_deg = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 103.33333333333334, "y2": 163.33333333333334}, "diagram": {"x1": 320, "x2": 380, "y1": 1970, "y2": 2030}}
+    }
+  }
+  "Mach number"
+  mach = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 170, "y2": 230}, "diagram": {"x1": 420, "x2": 480, "y1": 1930, "y2": 1990}}
+    }
+  }
+  "Height over body span (ground effect)"
+  hob = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 236.66666666666669, "y2": 296.6666666666667}, "diagram": {"x1": 520, "x2": 580, "y1": 1890, "y2": 1950}}
+    }
+  }
+  "Left body flap deflection (deg)"
+  DBFLL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 303.33333333333337, "y2": 363.33333333333337}, "diagram": {"x1": 620, "x2": 680, "y1": 1850, "y2": 1910}}
+    }
+  }
+  "Right body flap deflection (deg)"
+  DBFLR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 370, "y2": 430}, "diagram": {"x1": 720, "x2": 780, "y1": 1810, "y2": 1870}}
+    }
+  }
+  "Upper left body flap deflection (deg)"
+  DBFUL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 436.6666666666667, "y2": 496.6666666666667}, "diagram": {"x1": 820, "x2": 880, "y1": 1770, "y2": 1830}}
+    }
+  }
+  "Upper right body flap deflection (deg)"
+  DBFUR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 503.33333333333337, "y2": 563.3333333333334}, "diagram": {"x1": 920, "x2": 980, "y1": 1730, "y2": 1790}}
+    }
+  }
+  "Left wing flap deflection (deg)"
+  DWFL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 570, "y2": 630}, "diagram": {"x1": 1020, "x2": 1080, "y1": 1690, "y2": 1750}}
+    }
+  }
+  "Right wing flap deflection (deg)"
+  DWFR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 636.6666666666667, "y2": 696.6666666666667}, "diagram": {"x1": 1120, "x2": 1180, "y1": 1650, "y2": 1710}}
+    }
+  }
+  "Rudder deflection magnitude (deg)"
+  abs_drud = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 703.3333333333334, "y2": 763.3333333333334}, "diagram": {"x1": 1220, "x2": 1280, "y1": 1610, "y2": 1670}}
+    }
+  }
+  "Body roll rate (rad/s)"
+  pb = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 770, "y2": 830}, "diagram": {"x1": 1320, "x2": 1380, "y1": 1570, "y2": 1630}}
+    }
+  }
+  "Body yaw rate (rad/s)"
+  rb = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 836.6666666666667, "y2": 896.6666666666667}, "diagram": {"x1": 1420, "x2": 1480, "y1": 1530, "y2": 1590}}
+    }
+  }
+  "Span damping factor b/(2 V)"
+  damp_b2v = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 903.3333333333334, "y2": 963.3333333333334}, "diagram": {"x1": 1520, "x2": 1580, "y1": 1490, "y2": 1550}}
+    }
+  }
+  "Side-force coefficient"
+  cy_y = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 370, "x2": 1030, "y2": 430}, "diagram": {"x1": 3020, "x2": 3080, "y1": 570, "y2": 630}}
+    }
+  }
+  "Yawing-moment coefficient"
+  cn_y = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 570, "x2": 1030, "y2": 630}, "diagram": {"x1": 3020, "x2": 3080, "y1": 2570, "y2": 2630}}
+    }
+  }
+  "Landing gear deflection (deg)"
+  parameter DLG::Real = 0.0
+  "Yaw damping (p) polynomial coefficients"
+  parameter CNP0::Real = 0.40031
+  parameter CNP1::Real = -0.015518
+  parameter CNP2::Real = -0.00012143
+  parameter CNP3::Real = 0.000018240
+  "Yaw damping (r) polynomial coefficients"
+  parameter CNR0::Real = -0.79533
+  parameter CNR1::Real = -0.012647
+  parameter CNR2::Real = 0.00032696
+  parameter CNR3::Real = -0.0000065929
+  cy = HL20CY(DLG = DLG) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 2600, "y1": 100, "y2": 1100}}}
+  }
+  cn = HL20CN(DLG = DLG, CNP0 = CNP0, CNP1 = CNP1, CNP2 = CNP2, CNP3 = CNP3, CNR0 = CNR0, CNR1 = CNR1, CNR2 = CNR2, CNR3 = CNR3) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 2600, "y1": 2100, "y2": 3100}}}
+  }
+relations
+  connect(alpha_deg, cy.alpha_deg, cn.alpha_deg) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 200, "y": 183.3333}], "E": 2}, {"S": -1, "M": [{"x": 1666.6667, "y": 2040}], "E": 3}], "path": {}, "junctions": [{"x": 200, "y": 2040}]} }
+  connect(beta_deg, cy.beta_deg, cn.beta_deg) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 300, "y": 266.6667}], "E": 2}, {"S": -1, "M": [{"x": 1733.3333, "y": 2000}], "E": 3}], "path": {}, "junctions": [{"x": 300, "y": 2000}]} }
+  connect(mach, cy.mach, cn.mach) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 400, "y": 350}], "E": 2}, {"S": -1, "M": [{"x": 1800, "y": 1960}], "E": 3}], "path": {}, "junctions": [{"x": 400, "y": 1960}]} }
+  connect(hob, cy.hob, cn.hob) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 500, "y": 433.3333}], "E": 2}, {"S": -1, "M": [{"x": 1866.6667, "y": 1920}], "E": 3}], "path": {}, "junctions": [{"x": 500, "y": 1920}]} }
+  connect(DBFLL, cy.DBFLL, cn.DBFLL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 600, "y": 516.6667}], "E": 2}, {"S": -1, "M": [{"x": 1933.3333, "y": 1880}], "E": 3}], "path": {}, "junctions": [{"x": 600, "y": 1880}]} }
+  connect(DBFLR, cy.DBFLR, cn.DBFLR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 700, "y": 600}], "E": 2}, {"S": -1, "M": [{"x": 2000, "y": 1840}], "E": 3}], "path": {}, "junctions": [{"x": 700, "y": 1840}]} }
+  connect(DBFUL, cy.DBFUL, cn.DBFUL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 800, "y": 683.3333}], "E": 2}, {"S": -1, "M": [{"x": 2066.6667, "y": 1800}], "E": 3}], "path": {}, "junctions": [{"x": 800, "y": 1800}]} }
+  connect(DBFUR, cy.DBFUR, cn.DBFUR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 900, "y": 766.6667}], "E": 2}, {"S": -1, "M": [{"x": 2133.3333, "y": 1760}], "E": 3}], "path": {}, "junctions": [{"x": 900, "y": 1760}]} }
+  connect(DWFL, cy.DWFL, cn.DWFL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1000, "y": 850}], "E": 2}, {"S": -1, "M": [{"x": 2200, "y": 1720}], "E": 3}], "path": {}, "junctions": [{"x": 1000, "y": 1720}]} }
+  connect(DWFR, cy.DWFR, cn.DWFR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1100, "y": 933.3333}], "E": 2}, {"S": -1, "M": [{"x": 2266.6667, "y": 1680}], "E": 3}], "path": {}, "junctions": [{"x": 1100, "y": 1680}]} }
+  connect(abs_drud, cy.abs_drud, cn.abs_drud) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1200, "y": 1016.6667}], "E": 2}, {"S": -1, "M": [{"x": 2333.3333, "y": 1640}], "E": 3}], "path": {}, "junctions": [{"x": 1200, "y": 1640}]} }
+  connect(pb, cn.pb) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2400, "y": 1600}], "E": 2}], "path": {}} }
+  connect(rb, cn.rb) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2466.6667, "y": 1560}], "E": 2}], "path": {}} }
+  connect(damp_b2v, cn.damp_b2v) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2533.3333, "y": 1520}], "E": 2}], "path": {}} }
+  connect(cy.y, cy_y) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(cn.y, cn_y) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+metadata {"Dyad": {"labels": [{"label": "$(instance)", "x": 770, "y": 1100, "rot": 0}], "icons": {"default": "dyad://HL20Demo/aero_cycn.svg"}}}
+end
+
+"""
+Longitudinal coefficient buildup: the CL/CD pair plus the Cm subsystem and
+the stability-axis to body-axis rotation (sin/cos of alpha) producing CX, CZ.
+"""
+component AeroLongitudinal
+  "Angle of attack (deg)"
+  alpha_deg = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 200.76923076923077, "y2": 260.7692307692308}, "diagram": {"x1": 220, "x2": 280, "y1": 2010, "y2": 2070}}
+    }
+  }
+  "Mach number"
+  mach = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 277.6923076923077, "y2": 337.6923076923077}, "diagram": {"x1": 320, "x2": 380, "y1": 1970, "y2": 2030}}
+    }
+  }
+  "Height over body span (ground effect)"
+  hob = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 354.6153846153846, "y2": 414.6153846153846}, "diagram": {"x1": 420, "x2": 480, "y1": 1930, "y2": 1990}}
+    }
+  }
+  "Left body flap deflection (deg)"
+  DBFLL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 431.53846153846155, "y2": 491.53846153846155}, "diagram": {"x1": 520, "x2": 580, "y1": 1890, "y2": 1950}}
+    }
+  }
+  "Right body flap deflection (deg)"
+  DBFLR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 508.46153846153845, "y2": 568.4615384615385}, "diagram": {"x1": 620, "x2": 680, "y1": 1850, "y2": 1910}}
+    }
+  }
+  "Upper left body flap deflection (deg)"
+  DBFUL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 585.3846153846154, "y2": 645.3846153846154}, "diagram": {"x1": 720, "x2": 780, "y1": 1810, "y2": 1870}}
+    }
+  }
+  "Upper right body flap deflection (deg)"
+  DBFUR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 662.3076923076923, "y2": 722.3076923076923}, "diagram": {"x1": 820, "x2": 880, "y1": 1770, "y2": 1830}}
+    }
+  }
+  "Left wing flap deflection (deg)"
+  DWFL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 739.2307692307692, "y2": 799.2307692307692}, "diagram": {"x1": 920, "x2": 980, "y1": 1730, "y2": 1790}}
+    }
+  }
+  "Right wing flap deflection (deg)"
+  DWFR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 816.1538461538461, "y2": 876.1538461538461}, "diagram": {"x1": 1020, "x2": 1080, "y1": 1690, "y2": 1750}}
+    }
+  }
+  "Rudder deflection magnitude (deg)"
+  abs_drud = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 46.92307692307692, "y2": 106.92307692307692}, "diagram": {"x1": 1120, "x2": 1180, "y1": 1650, "y2": 1710}}
+    }
+  }
+  "Body pitch rate (rad/s)"
+  qb = RealInput() {"Dyad": {"placement": {"icon": {"x1": -30, "x2": 30, "y1": 893.0769230769231, "y2": 953.0769230769231}, "diagram": {"x1": 1220, "x2": 1280, "y1": 1610, "y2": 1670}}}}
+  "Chord damping factor cbar/(2 V)"
+  damp_c2v = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": -30, "x2": 30, "y1": 123.84615384615384, "y2": 183.84615384615384}, "diagram": {"x1": 1320, "x2": 1380, "y1": 1570, "y2": 1630}}
+    }
+  }
+  "Body-axis force coefficient, x"
+  CX = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 270, "x2": 1030, "y2": 330}, "diagram": {"x1": 4270, "x2": 4330, "y1": 640, "y2": 700}}
+    }
+  }
+  "Body-axis force coefficient, z"
+  CZ = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 370, "x2": 1030, "y2": 430}, "diagram": {"x1": 4270, "x2": 4330, "y1": 1340, "y2": 1400}}
+    }
+  }
+  "Pitching-moment coefficient"
+  Cm = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 570, "x2": 1030, "y2": 630}, "diagram": {"x1": 4270, "x2": 4330, "y1": 2570, "y2": 2630}}
+    }
+  }
+  "Landing gear deflection (deg)"
+  parameter DLG::Real = 0.0
+  "Trim correction added to Cm"
+  parameter Cm_bias::Real = 0.006449
+  "Pitch damping polynomial coefficients"
+  parameter CMQ0::Real = -0.22364
+  parameter CMQ1::Real = 0.020457
+  parameter CMQ2::Real = -0.0016741
+  parameter CMQ3::Real = 0.000031618
+  # Stability-axis helpers
+  deg2rad = BlockComponents.Math.Gain(k = 0.017453292519943295) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2500, "x2": 2600, "y1": 270, "y2": 370}}
+    }
+  }
+  sin_a = BlockComponents.Math.Sin() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2500, "x2": 2600, "y1": 570, "y2": 670}}
+    }
+  }
+  cos_a = BlockComponents.Math.Cos() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2500, "x2": 2600, "y1": 870, "y2": 970}}
+    }
+  }
+  # Coefficient buildup subsystems
+  pair = AeroCLCD(DLG = DLG) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1400, "x2": 2400, "y1": 100, "y2": 1200}}
+    }
+  }
+  cm = HL20CM(DLG = DLG, Cm_bias = Cm_bias, CMQ0 = CMQ0, CMQ1 = CMQ1, CMQ2 = CMQ2, CMQ3 = CMQ3) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 1400, "x2": 2400, "y1": 2100, "y2": 3100}}
+    }
+  }
+  # Stability-axis to body-axis conversion
+  cl_sin = BlockComponents.Math.Product() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2900, "x2": 3000, "y1": 470, "y2": 570, "rot": 0}}
+    }
+  }
+  cl_cos = BlockComponents.Math.Product() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2900, "x2": 3000, "y1": 1470, "y2": 1570, "rot": 0}}
+    }
+  }
+  cd_cos = BlockComponents.Math.Product() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2900, "x2": 3000, "y1": 1170, "y2": 1270, "rot": 0}}
+    }
+  }
+  cd_sin = BlockComponents.Math.Product() {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 2900, "x2": 3000, "y1": 770, "y2": 870, "rot": 0}}
+    }
+  }
+  cx_sum = BlockComponents.Math.Add(k2 = -1.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 3300, "x2": 3400, "y1": 620, "y2": 720}}
+    }
+  }
+  cz_sum = BlockComponents.Math.Add(k1 = -1.0, k2 = -1.0) {
+    "Dyad": {
+      "placement": {"diagram": {"x1": 3300, "x2": 3400, "y1": 1320, "y2": 1420}}
+    }
+  }
+relations
+  connect(alpha_deg, pair.alpha_deg, cm.alpha_deg, deg2rad.u) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 200, "y": 155}], "E": 2}, {"S": -1, "M": [{"x": 200, "y": 2040}, {"x": 200, "y": 80}, {"x": 2440, "y": 80}, {"x": 2440, "y": 320}], "E": 4}, {"S": -1, "M": [{"x": 1476.9231, "y": 2040}], "E": 3}], "path": {}, "junctions": [{"x": 200, "y": 2040}]} }
+  connect(mach, pair.mach, cm.mach) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 300, "y": 265}], "E": 2}, {"S": -1, "M": [{"x": 1553.8462, "y": 2000}], "E": 3}], "path": {}, "junctions": [{"x": 300, "y": 2000}]} }
+  connect(hob, pair.hob, cm.hob) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 400, "y": 375}], "E": 2}, {"S": -1, "M": [{"x": 1630.7692, "y": 1960}], "E": 3}], "path": {}, "junctions": [{"x": 400, "y": 1960}]} }
+  connect(DBFLL, pair.DBFLL, cm.DBFLL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 500, "y": 485}], "E": 2}, {"S": -1, "M": [{"x": 1707.6923, "y": 1920}], "E": 3}], "path": {}, "junctions": [{"x": 500, "y": 1920}]} }
+  connect(DBFLR, pair.DBFLR, cm.DBFLR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 600, "y": 595}], "E": 2}, {"S": -1, "M": [{"x": 1784.6154, "y": 1880}], "E": 3}], "path": {}, "junctions": [{"x": 600, "y": 1880}]} }
+  connect(DBFUL, pair.DBFUL, cm.DBFUL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 700, "y": 705}], "E": 2}, {"S": -1, "M": [{"x": 1861.5385, "y": 1840}], "E": 3}], "path": {}, "junctions": [{"x": 700, "y": 1840}]} }
+  connect(DBFUR, pair.DBFUR, cm.DBFUR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 800, "y": 815}], "E": 2}, {"S": -1, "M": [{"x": 1938.4615, "y": 1800}], "E": 3}], "path": {}, "junctions": [{"x": 800, "y": 1800}]} }
+  connect(DWFL, pair.DWFL, cm.DWFL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 900, "y": 925}], "E": 2}, {"S": -1, "M": [{"x": 2015.3846, "y": 1760}], "E": 3}], "path": {}, "junctions": [{"x": 900, "y": 1760}]} }
+  connect(DWFR, pair.DWFR, cm.DWFR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1000, "y": 1035}], "E": 2}, {"S": -1, "M": [{"x": 2092.3077, "y": 1720}], "E": 3}], "path": {}, "junctions": [{"x": 1000, "y": 1720}]} }
+  connect(abs_drud, pair.abs_drud, cm.abs_drud) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1100, "y": 1145}], "E": 2}, {"S": -1, "M": [{"x": 2169.2308, "y": 1680}], "E": 3}], "path": {}, "junctions": [{"x": 1100, "y": 1680}]} }
+  connect(qb, cm.qb) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2246.1538, "y": 1640}], "E": 2}], "path": {}} }
+  connect(damp_c2v, cm.damp_c2v) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2323.0769, "y": 1600}], "E": 2}], "path": {}} }
+  connect(deg2rad.y, sin_a.u, cos_a.u) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2680, "y": 320}, {"x": 2680, "y": 470}, {"x": 2450, "y": 470}], "E": -1}, {"S": -1, "M": [{"x": 2450, "y": 620}], "E": 2}, {"S": -1, "M": [{"x": 2450, "y": 920}], "E": 3}], "path": {}, "junctions": [{"x": 2450, "y": 470}]} }
+  connect(cos_a.y, cd_cos.u2, cl_cos.u2) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 2820, "y": 1250}], "E": 2}, {"S": -1, "M": [{"x": 2820, "y": 1550}], "E": 3}], "path": {}, "junctions": [{"x": 2820, "y": 920}]} }
+  connect(pair.cl_y, cl_sin.u1, cl_cos.u1) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 2410, "y": 595}, {"x": 2410, "y": 460}, {"x": 2840, "y": 460}], "E": -1}, {"S": -1, "M": [{"x": 2840, "y": 490}], "E": 2}, {"S": -1, "M": [{"x": 2840, "y": 1490}], "E": 3}], "path": {}, "junctions": [{"x": 2840, "y": 460}]} }
+  connect(pair.cd_y, cd_cos.u1, cd_sin.u1) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 2860, "y": 1190}], "E": 2}, {"S": -1, "M": [{"x": 2860, "y": 790}], "E": 3}], "path": {}, "junctions": [{"x": 2860, "y": 815}]} }
+  connect(sin_a.y, cl_sin.u2, cd_sin.u2) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 2880, "y": 550}], "E": 2}, {"S": -1, "M": [{"x": 2880, "y": 850}], "E": 3}], "path": {}, "junctions": [{"x": 2880, "y": 620}]} }
+  connect(cl_sin.y, cx_sum.u1) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 3200, "y": 520}, {"x": 3200, "y": 640}], "E": 2}], "path": {}} }
+  connect(cd_cos.y, cx_sum.u2) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 3240, "y": 1220}, {"x": 3240, "y": 700}], "E": 2}], "path": {}} }
+  connect(cl_cos.y, cz_sum.u1) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 3200, "y": 1520}, {"x": 3200, "y": 1340}], "E": 2}], "path": {}} }
+  connect(cd_sin.y, cz_sum.u2) { "Dyad": {"edges": [{"S": 1, "M": [{"x": 3180, "y": 820}, {"x": 3180, "y": 1400}], "E": 2}], "path": {}} }
+  connect(cx_sum.y, CX) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(cz_sum.y, CZ) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(cm.y, Cm) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+metadata {"Dyad": {"icons": {"default": "dyad://HL20Demo/aero_lon.svg"}}}
+end
+
+"""
+Lateral-directional coefficient buildup: the CY/Cn pair plus the Cl (roll)
+subsystem, including sideslip (beta) and the roll/yaw damping terms driven by
+pb, rb and the span damping factor b/(2V).
+"""
+component AeroLateralCoeffs
+  "Angle of attack (deg)"
+  alpha_deg = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 170, "x2": 230, "y1": -30, "y2": 30}, "diagram": {"x1": 220, "x2": 280, "y1": 2010, "y2": 2070}}
+    }
+  }
+  "Sideslip angle (deg)"
+  beta_deg = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 770, "x2": 830, "y1": -30, "y2": 30}, "diagram": {"x1": 320, "x2": 380, "y1": 1970, "y2": 2030}}
+    }
+  }
+  "Mach number"
+  mach = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 236.66666666666669, "x2": 296.6666666666667, "y1": -30, "y2": 30}, "diagram": {"x1": 420, "x2": 480, "y1": 1930, "y2": 1990}}
+    }
+  }
+  "Height over body span (ground effect)"
+  hob = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 303.33333333333337, "x2": 363.33333333333337, "y1": -30, "y2": 30}, "diagram": {"x1": 520, "x2": 580, "y1": 1890, "y2": 1950}}
+    }
+  }
+  "Left body flap deflection (deg)"
+  DBFLL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 370, "x2": 430, "y1": -30, "y2": 30}, "diagram": {"x1": 620, "x2": 680, "y1": 1850, "y2": 1910}}
+    }
+  }
+  "Right body flap deflection (deg)"
+  DBFLR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 436.6666666666667, "x2": 496.6666666666667, "y1": -30, "y2": 30}, "diagram": {"x1": 720, "x2": 780, "y1": 1810, "y2": 1870}}
+    }
+  }
+  "Upper left body flap deflection (deg)"
+  DBFUL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 503.33333333333337, "x2": 563.3333333333334, "y1": -30, "y2": 30}, "diagram": {"x1": 820, "x2": 880, "y1": 1770, "y2": 1830}}
+    }
+  }
+  "Upper right body flap deflection (deg)"
+  DBFUR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 570, "x2": 630, "y1": -30, "y2": 30}, "diagram": {"x1": 920, "x2": 980, "y1": 1730, "y2": 1790}}
+    }
+  }
+  "Left wing flap deflection (deg)"
+  DWFL = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 636.6666666666667, "x2": 696.6666666666667, "y1": -30, "y2": 30}, "diagram": {"x1": 1020, "x2": 1080, "y1": 1690, "y2": 1750}}
+    }
+  }
+  "Right wing flap deflection (deg)"
+  DWFR = RealInput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 703.3333333333334, "x2": 763.3333333333334, "y1": -30, "y2": 30}, "diagram": {"x1": 1120, "x2": 1180, "y1": 1650, "y2": 1710}}
+    }
+  }
+  "Rudder deflection magnitude (deg)"
+  abs_drud = RealInput() {"Dyad": {"placement": {"icon": {"x1": 36.66666666666667, "x2": 96.66666666666667, "y1": -30, "y2": 30}, "diagram": {"x1": 1220, "x2": 1280, "y1": 1610, "y2": 1670}}}}
+  "Body roll rate (rad/s)"
+  pb = RealInput() {"Dyad": {"placement": {"icon": {"x1": 836.6666666666667, "x2": 896.6666666666667, "y1": -30, "y2": 30}, "diagram": {"x1": 1320, "x2": 1380, "y1": 1570, "y2": 1630}}}}
+  "Body yaw rate (rad/s)"
+  rb = RealInput() {"Dyad": {"placement": {"icon": {"x1": 903.3333333333334, "x2": 963.3333333333334, "y1": -30, "y2": 30}, "diagram": {"x1": 1420, "x2": 1480, "y1": 1530, "y2": 1590}}}}
+  "Span damping factor b/(2 V)"
+  damp_b2v = RealInput() {"Dyad": {"placement": {"icon": {"x1": 103.33333333333334, "x2": 163.33333333333334, "y1": -30, "y2": 30}, "diagram": {"x1": 1520, "x2": 1580, "y1": 1490, "y2": 1550}}}}
+  "Side-force coefficient"
+  CY = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 370, "x2": 1030, "y2": 430}, "diagram": {"x1": 3120, "x2": 3180, "y1": 510, "y2": 570}}
+    }
+  }
+  "Rolling-moment coefficient"
+  Cl = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 470, "x2": 1030, "y2": 530}, "diagram": {"x1": 3120, "x2": 3180, "y1": 2570, "y2": 2630}}
+    }
+  }
+  "Yawing-moment coefficient"
+  Cn = RealOutput() {
+    "Dyad": {
+      "placement": {"icon": {"x1": 970, "y1": 570, "x2": 1030, "y2": 630}, "diagram": {"x1": 3120, "x2": 3180, "y1": 730, "y2": 790}}
+    }
+  }
+  "Landing gear deflection (deg)"
+  parameter DLG::Real = 0.0
+  "Yaw damping (p) polynomial coefficients"
+  parameter CNP0::Real = 0.40031
+  parameter CNP1::Real = -0.015518
+  parameter CNP2::Real = -0.00012143
+  parameter CNP3::Real = 0.000018240
+  "Yaw damping (r) polynomial coefficients"
+  parameter CNR0::Real = -0.79533
+  parameter CNR1::Real = -0.012647
+  parameter CNR2::Real = 0.00032696
+  parameter CNR3::Real = -0.0000065929
+  "Roll damping (p) polynomial coefficients"
+  parameter CLP0::Real = -0.55242
+  parameter CLP1::Real = 0.014478
+  parameter CLP2::Real = -0.0011545
+  parameter CLP3::Real = 0.000017706
+  "Roll damping (r) polynomial coefficients"
+  parameter CLR0::Real = 0.44685
+  parameter CLR1::Real = 0.067411
+  parameter CLR2::Real = -0.0051866
+  parameter CLR3::Real = 0.00012659
+  pair = AeroCYCN(DLG = DLG, CNP0 = CNP0, CNP1 = CNP1, CNP2 = CNP2, CNP3 = CNP3, CNR0 = CNR0, CNR1 = CNR1, CNR2 = CNR2, CNR3 = CNR3) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 2700, "y1": 100, "y2": 1200}}}
+  }
+  cr = HL20CR(DLG = DLG, CLP0 = CLP0, CLP1 = CLP1, CLP2 = CLP2, CLP3 = CLP3, CLR0 = CLR0, CLR1 = CLR1, CLR2 = CLR2, CLR3 = CLR3) {
+    "Dyad": {"placement": {"diagram": {"x1": 1600, "x2": 2600, "y1": 2100, "y2": 3100}}}
+  }
+relations
+  connect(alpha_deg, pair.alpha_deg, cr.alpha_deg) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 200, "y": 173.3333}], "E": 2}, {"S": -1, "M": [{"x": 1666.6667, "y": 2040}], "E": 3}], "path": {}, "junctions": [{"x": 200, "y": 2040}]} }
+  connect(beta_deg, pair.beta_deg, cr.beta_deg) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 300, "y": 246.6667}], "E": 2}, {"S": -1, "M": [{"x": 1733.3333, "y": 2000}], "E": 3}], "path": {}, "junctions": [{"x": 300, "y": 2000}]} }
+  connect(mach, pair.mach, cr.mach) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 400, "y": 320}], "E": 2}, {"S": -1, "M": [{"x": 1800, "y": 1960}], "E": 3}], "path": {}, "junctions": [{"x": 400, "y": 1960}]} }
+  connect(hob, pair.hob, cr.hob) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 500, "y": 393.3333}], "E": 2}, {"S": -1, "M": [{"x": 1866.6667, "y": 1920}], "E": 3}], "path": {}, "junctions": [{"x": 500, "y": 1920}]} }
+  connect(DBFLL, pair.DBFLL, cr.DBFLL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 600, "y": 466.6667}], "E": 2}, {"S": -1, "M": [{"x": 1933.3333, "y": 1880}], "E": 3}], "path": {}, "junctions": [{"x": 600, "y": 1880}]} }
+  connect(DBFLR, pair.DBFLR, cr.DBFLR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 700, "y": 540}], "E": 2}, {"S": -1, "M": [{"x": 2000, "y": 1840}], "E": 3}], "path": {}, "junctions": [{"x": 700, "y": 1840}]} }
+  connect(DBFUL, pair.DBFUL, cr.DBFUL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 800, "y": 613.3333}], "E": 2}, {"S": -1, "M": [{"x": 2066.6667, "y": 1800}], "E": 3}], "path": {}, "junctions": [{"x": 800, "y": 1800}]} }
+  connect(DBFUR, pair.DBFUR, cr.DBFUR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 900, "y": 686.6667}], "E": 2}, {"S": -1, "M": [{"x": 2133.3333, "y": 1760}], "E": 3}], "path": {}, "junctions": [{"x": 900, "y": 1760}]} }
+  connect(DWFL, pair.DWFL, cr.DWFL) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1000, "y": 760}], "E": 2}, {"S": -1, "M": [{"x": 2200, "y": 1720}], "E": 3}], "path": {}, "junctions": [{"x": 1000, "y": 1720}]} }
+  connect(DWFR, pair.DWFR, cr.DWFR) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1100, "y": 833.3333}], "E": 2}, {"S": -1, "M": [{"x": 2266.6667, "y": 1680}], "E": 3}], "path": {}, "junctions": [{"x": 1100, "y": 1680}]} }
+  connect(abs_drud, pair.abs_drud, cr.abs_drud) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1200, "y": 906.6667}], "E": 2}, {"S": -1, "M": [{"x": 2333.3333, "y": 1640}], "E": 3}], "path": {}, "junctions": [{"x": 1200, "y": 1640}]} }
+  connect(pb, pair.pb, cr.pb) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1300, "y": 980}], "E": 2}, {"S": -1, "M": [{"x": 2400, "y": 1600}], "E": 3}], "path": {}, "junctions": [{"x": 1300, "y": 1600}]} }
+  connect(rb, pair.rb, cr.rb) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1400, "y": 1053.3333}], "E": 2}, {"S": -1, "M": [{"x": 2466.6667, "y": 1560}], "E": 3}], "path": {}, "junctions": [{"x": 1400, "y": 1560}]} }
+  connect(damp_b2v, pair.damp_b2v, cr.damp_b2v) { "Dyad": {"edges": [{"S": 1, "M": [], "E": -1}, {"S": -1, "M": [{"x": 1500, "y": 1126.6667}], "E": 2}, {"S": -1, "M": [{"x": 2533.3333, "y": 1520}], "E": 3}], "path": {}, "junctions": [{"x": 1500, "y": 1520}]} }
+  connect(pair.cy_y, CY) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(pair.cn_y, Cn) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+  connect(cr.y, Cl) { "Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "path": {}} }
+metadata {"Dyad": {"icons": {"default": "dyad://HL20Demo/aero_lat.svg"}}}
+end
