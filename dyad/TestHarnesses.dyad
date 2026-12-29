@@ -315,6 +315,7 @@ metadata {
     "tests": {
       "trim": {
         "stop": 10,
+        "solver": "Rodas5P",
         "expect": {
           "signals": ["vehicle.ALPHA_DEG", "vehicle.NZ", "vehicle.QBAR", "vehicle.POS_3"]
         }
@@ -325,7 +326,7 @@ metadata {
 end
 
 analysis TestHL20SubsonicSim
-  extends TransientAnalysis(stop = 10.0)
+  extends TransientAnalysis(stop = 10.0, alg = ODEAlg.Rodas5P())
   model = TestHL20Subsonic()
 relations
 end
